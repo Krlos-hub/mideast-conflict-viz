@@ -235,7 +235,6 @@
       padding: 1.2rem 1.5rem;
       display: flex; align-items: center; gap: 0.8rem;
     }
-    .card-icon { font-size: 1.6rem; }
     .card-title { font-size: 1rem; font-weight: 700; }
     .card-body { padding: 1rem 1.5rem 1.5rem; }
     .card-countries {
@@ -538,7 +537,6 @@
 
     <div class="typo-card">
       <div class="card-header" style="background:rgba(255,75,92,0.15); border-bottom:1px solid var(--border);">
-        <span class="card-icon">💥</span>
         <span class="card-title" style="color:var(--red);">Guerras totales</span>
       </div>
       <div class="card-body">
@@ -563,7 +561,6 @@
 
     <div class="typo-card">
       <div class="card-header" style="background:rgba(199,125,255,0.12); border-bottom:1px solid var(--border);">
-        <span class="card-icon">🎯</span>
         <span class="card-title" style="color:var(--purple);">Conflicto asimétrico crónico</span>
       </div>
       <div class="card-body">
@@ -588,7 +585,6 @@
 
     <div class="typo-card">
       <div class="card-header" style="background:rgba(72,202,228,0.12); border-bottom:1px solid var(--border);">
-        <span class="card-icon">✊</span>
         <span class="card-title" style="color:var(--blue);">Represión política</span>
       </div>
       <div class="card-body">
@@ -613,7 +609,6 @@
 
     <div class="typo-card">
       <div class="card-header" style="background:rgba(82,217,165,0.12); border-bottom:1px solid var(--border);">
-        <span class="card-icon">🛡️</span>
         <span class="card-title" style="color:var(--green);">Baja conflictividad</span>
       </div>
       <div class="card-body">
@@ -1021,7 +1016,14 @@ function renderScatter() {
   const medY = metrics.map(d => d.lethality).sort((a,b)=>a-b)[Math.floor(metrics.length/2)];
 
   const layout = mergeLayout({
-    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: 'Eventos por 100.000 hab.', font: { color: C.textS } }, type: 'log' },
+    xaxis: {
+      ...PLOT_LAYOUT_BASE.xaxis,
+      title: { text: 'Eventos por 100.000 habitantes  ·  escala logarítmica', font: { color: C.textS } },
+      type: 'log',
+      tickvals: [1, 10, 100, 1000],
+      ticktext: ['1', '10', '100', '1.000'],
+      range: [-0.2, 3.5],
+    },
     yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: { text: 'Letalidad media (muertes/evento)', font: { color: C.textS } } },
     shapes: [
       { type: 'line', x0: medX, x1: medX, y0: 0, y1: 2, xref: 'x', yref: 'y',
@@ -1091,7 +1093,13 @@ function renderGDP() {
   }));
 
   const layout = mergeLayout({
-    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: 'PIB per cápita (USD)', font: { color: C.textS } }, type: 'log', tickformat: '$,.0f' },
+    xaxis: {
+      ...PLOT_LAYOUT_BASE.xaxis,
+      title: { text: 'PIB per cápita en USD  ·  escala logarítmica', font: { color: C.textS } },
+      type: 'log',
+      tickvals: [500, 1000, 2000, 5000, 10000, 20000, 50000],
+      ticktext: ['$500', '$1K', '$2K', '$5K', '$10K', '$20K', '$50K'],
+    },
     yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: { text: 'Índice de intensidad del conflicto', font: { color: C.textS } } },
     legend: { ...PLOT_LAYOUT_BASE.legend, orientation: 'h', y: -0.18 },
     margin: { t: 20, r: 30, b: 100, l: 80 },
