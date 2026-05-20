@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oriente Medio en Llamas · 2015–2026</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
+  <style>
+    :root {
+      --bg-dark:    #0a0e1a;
+      --bg-medium:  #111827;
+      --bg-card:    #1c2440;
+      --text-p:     #e8ecf4;
+      --text-s:     #8892b0;
+      --red:        #ff4b5c;
+      --orange:     #ff8c42;
+      --blue:       #48cae4;
+      --green:      #52d9a5;
+      --yellow:     #ffd166;
+      --purple:     #c77dff;
+      --border:     rgba(255,255,255,0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-p);
+      overflow-x: hidden;
+    }
+
+    /* ── Progress bar ── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--red), var(--orange));
+      z-index: 1000;
+      transition: width 0.2s ease;
+    }
+
+    /* ── Nav dots ── */
+    #nav-dots {
+      position: fixed; right: 1.5rem; top: 50%;
+      transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 0.6rem;
+      z-index: 999;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .dot:hover { background: rgba(255,255,255,0.6); transform: scale(1.3); }
+    .dot.active { background: var(--red); transform: scale(1.4); }
+    .dot-tooltip {
+      display: none;
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      background: var(--bg-card); color: var(--text-p);
+      padding: 4px 10px; border-radius: 4px;
+      font-size: 11px; white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+    .dot:hover .dot-tooltip { display: block; }
+
+    /* ── Section base ── */
+    .section {
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      position: relative;
+    }
+
+    /* ── Hero section ── */
+    #s0 {
+      background: radial-gradient(ellipse at 30% 50%, #1a0a2e 0%, #0a0e1a 60%);
+      align-items: center; justify-content: center;
+      text-align: center; flex-direction: column;
+      padding: 2rem;
+    }
+    .hero-subtitle {
+      font-size: 0.95rem; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--text-s);
+      margin-bottom: 1.5rem;
+    }
+    .hero-title {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 800; line-height: 1.1;
+      background: linear-gradient(135deg, #ff4b5c, #ff8c42);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+    .hero-byline {
+      font-size: 1.1rem; color: var(--text-s);
+      margin-bottom: 3rem;
+    }
+    .counters {
+      display: flex; gap: 3rem; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 3.5rem;
+    }
+    .counter-item {
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .counter-value {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800; color: var(--text-p);
+      line-height: 1;
+    }
+    .counter-label {
+      font-size: 0.8rem; color: var(--text-s);
+      text-transform: uppercase; letter-spacing: 0.15em;
+      margin-top: 0.4rem;
+    }
+    .hero-scroll {
+      font-size: 0.85rem; color: var(--text-s);
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      animation: bounce 2s infinite;
+    }
+    .hero-scroll span { font-size: 1.4rem; }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(8px); }
+    }
+
+    /* ── Two-panel layout ── */
+    .two-panel {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      width: 100%; min-height: 100vh;
+    }
+    .text-panel {
+      padding: 5rem 3.5rem;
+      display: flex; flex-direction: column; justify-content: center;
+      border-right: 1px solid var(--border);
+      background: var(--bg-medium);
+    }
+    .chart-panel {
+      position: relative; overflow: hidden;
+    }
+    .section-tag {
+      font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.2em; color: var(--red);
+      margin-bottom: 0.8rem;
+    }
+    .section-title {
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      font-weight: 700; line-height: 1.25;
+      margin-bottom: 1.2rem;
+    }
+    .section-body {
+      font-size: 0.93rem; line-height: 1.75;
+      color: var(--text-s); margin-bottom: 1.5rem;
+    }
+    .stat-pills {
+      display: flex; flex-wrap: wrap; gap: 0.6rem;
+      margin-top: 1.5rem;
+    }
+    .pill {
+      padding: 0.4rem 0.9rem; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .pill-red   { background: rgba(255,75,92,0.12);  color: var(--red);    border-color: rgba(255,75,92,0.3); }
+    .pill-blue  { background: rgba(72,202,228,0.12); color: var(--blue);   border-color: rgba(72,202,228,0.3); }
+    .pill-orange{ background: rgba(255,140,66,0.12); color: var(--orange); border-color: rgba(255,140,66,0.3); }
+    .pill-green { background: rgba(82,217,165,0.12); color: var(--green);  border-color: rgba(82,217,165,0.3); }
+
+    /* Alternating bg */
+    #s1 .text-panel, #s3 .text-panel, #s5 .text-panel { background: var(--bg-medium); }
+    #s2 .text-panel, #s4 .text-panel { background: #0d1220; }
+    #s2, #s4 { background: #0d1220; }
+
+    /* ── Map section ── */
+    #map { width: 100%; height: 100%; min-height: 100vh; }
+    .map-legend {
+      position: absolute; bottom: 1.5rem; left: 1rem;
+      background: rgba(10,14,26,0.9); border: 1px solid var(--border);
+      border-radius: 8px; padding: 1rem; font-size: 0.78rem;
+      color: var(--text-s); z-index: 500;
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Toggle buttons ── */
+    .toggle-group {
+      display: flex; gap: 0; margin-top: 1.5rem;
+      border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+      width: fit-content;
+    }
+    .toggle-btn {
+      padding: 0.4rem 1rem; background: transparent;
+      border: none; color: var(--text-s); cursor: pointer;
+      font-size: 0.8rem; transition: all 0.2s;
+    }
+    .toggle-btn.active { background: var(--red); color: white; }
+    .toggle-btn:not(:last-child) { border-right: 1px solid var(--border); }
+
+    /* ── Plotly chart containers ── */
+    .plotly-chart {
+      width: 100%; height: 100%; min-height: 100vh;
+    }
+
+    /* ── Typologies section ── */
+    #s6 {
+      background: var(--bg-medium);
+      flex-direction: column; padding: 5rem 4rem;
+      align-items: flex-start;
+    }
+    .typo-header { margin-bottom: 3rem; }
+    .typo-header .section-tag { color: var(--yellow); }
+    .typo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem; width: 100%;
+    }
+    .typo-card {
+      background: var(--bg-dark); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .typo-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    .card-header {
+      padding: 1.2rem 1.5rem;
+      display: flex; align-items: center; gap: 0.8rem;
+    }
+    .card-icon { font-size: 1.6rem; }
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .card-body { padding: 1rem 1.5rem 1.5rem; }
+    .card-countries {
+      font-size: 0.8rem; font-weight: 600;
+      color: var(--text-s); margin-bottom: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .card-desc { font-size: 0.85rem; line-height: 1.6; color: var(--text-s); }
+    .card-stats {
+      display: flex; gap: 1rem; margin-top: 1rem;
+    }
+    .card-stat { display: flex; flex-direction: column; }
+    .card-stat-val { font-size: 1.1rem; font-weight: 700; }
+    .card-stat-lab { font-size: 0.7rem; text-transform: uppercase; color: var(--text-s); }
+
+    /* ── Closing section ── */
+    #s7 {
+      background: radial-gradient(ellipse at 70% 50%, #1a0a0e 0%, #0a0e1a 60%);
+      align-items: center; justify-content: center;
+      flex-direction: column; text-align: center;
+      padding: 2rem;
+    }
+    .closing-number {
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--red), var(--orange));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; line-height: 1;
+    }
+    .closing-label {
+      font-size: 1rem; color: var(--text-s);
+      text-transform: uppercase; letter-spacing: 0.2em;
+      margin-top: 0.5rem; margin-bottom: 2.5rem;
+    }
+    .closing-body {
+      max-width: 640px; font-size: 1.05rem; line-height: 1.8;
+      color: var(--text-s); margin-bottom: 2.5rem;
+    }
+    .closing-meta {
+      font-size: 0.8rem; color: var(--text-s); opacity: 0.6;
+    }
+    .closing-meta a { color: var(--blue); text-decoration: none; }
+    .closing-meta a:hover { text-decoration: underline; }
+
+    /* ── Loading overlay ── */
+    #loading {
+      position: fixed; inset: 0;
+      background: var(--bg-dark);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; flex-direction: column; gap: 1rem;
+    }
+    .loading-spinner {
+      width: 48px; height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 0.9rem; color: var(--text-s); }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .two-panel { grid-template-columns: 1fr; }
+      .text-panel { padding: 3rem 2rem; border-right: none; border-bottom: 1px solid var(--border); }
+      .plotly-chart { min-height: 60vh; }
+      #map { min-height: 60vh; }
+      #s6 { padding: 3rem 2rem; }
+      .counters { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Cargando datos...</div>
+</div>
+
+<div id="progress-bar"></div>
+
+<nav id="nav-dots">
+  <div class="dot active" onclick="scrollToSection(0)" data-idx="0"><span class="dot-tooltip">Inicio</span></div>
+  <div class="dot" onclick="scrollToSection(1)" data-idx="1"><span class="dot-tooltip">El Mapa</span></div>
+  <div class="dot" onclick="scrollToSection(2)" data-idx="2"><span class="dot-tooltip">Las Tres Oleadas</span></div>
+  <div class="dot" onclick="scrollToSection(3)" data-idx="3"><span class="dot-tooltip">Anatomía</span></div>
+  <div class="dot" onclick="scrollToSection(4)" data-idx="4"><span class="dot-tooltip">Coste Humano</span></div>
+  <div class="dot" onclick="scrollToSection(5)" data-idx="5"><span class="dot-tooltip">GDP vs Conflicto</span></div>
+  <div class="dot" onclick="scrollToSection(6)" data-idx="6"><span class="dot-tooltip">Tipologías</span></div>
+  <div class="dot" onclick="scrollToSection(7)" data-idx="7"><span class="dot-tooltip">Cierre</span></div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 0: HERO                                  -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s0" class="section">
+  <p class="hero-subtitle">Visualización de datos · Oriente Medio</p>
+  <h1 class="hero-title">Oriente Medio en Llamas</h1>
+  <p class="hero-byline">Una década de conflicto bajo análisis · 2015 – 2026</p>
+  <div class="counters">
+    <div class="counter-item">
+      <span class="counter-value" id="cnt-fat">0</span>
+      <span class="counter-label">Víctimas mortales</span>
+    </div>
+    <div class="counter-item">
+      <span class="counter-value" id="cnt-ev">0</span>
+      <span class="counter-label">Incidentes registrados</span>
+    </div>
+    <div class="counter-item">
+      <span class="counter-value" id="cnt-yr">0</span>
+      <span class="counter-label">Años de datos</span>
+    </div>
+    <div class="counter-item">
+      <span class="counter-value" id="cnt-ct">0</span>
+      <span class="counter-label">Países analizados</span>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>↓</span>
+    <span style="font-size:0.8rem;letter-spacing:0.15em;text-transform:uppercase">Desplázate para explorar</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 1: MAPA                                  -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s1" class="section">
+  <div class="two-panel">
+    <div class="text-panel">
+      <p class="section-tag">— 01 · Geografía del conflicto</p>
+      <h2 class="section-title">Una región bajo fuego permanente</h2>
+      <p class="section-body">
+        Desde Yemen hasta Turquía, desde el Mar Mediterráneo hasta el Golfo Pérsico,
+        el conflicto ha dejado una huella devastadora. Cada burbuja representa una subregión;
+        su tamaño refleja el total de víctimas mortales acumuladas entre 2015 y 2026.
+      </p>
+      <p class="section-body">
+        Los epicentros son claros: <strong style="color:var(--red)">Yemen, Siria e Iraq</strong>
+        concentran la mayor proporción de muertes. Palestina, con un territorio diminuto,
+        aparece como uno de los focos más intensos en proporción a su superficie.
+      </p>
+      <div class="stat-pills">
+        <span class="pill pill-red">Yemen: 167K víctimas</span>
+        <span class="pill pill-orange">Siria: 143K víctimas</span>
+        <span class="pill pill-blue">Iraq: 108K víctimas</span>
+        <span class="pill pill-green">Palestina: 73K víctimas</span>
+      </div>
+    </div>
+    <div class="chart-panel" style="position:relative;">
+      <div id="map"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 2: TIMELINE                              -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s2" class="section">
+  <div class="two-panel">
+    <div class="text-panel">
+      <p class="section-tag">— 02 · Evolución temporal</p>
+      <h2 class="section-title">Tres oleadas de violencia</h2>
+      <p class="section-body">
+        El conflicto en Oriente Medio no ha sido uniforme. Se identifican tres grandes fases:
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--red)">1ª Oleada (2015–2017):</strong> El apogeo del Estado Islámico
+        en Siria e Iraq generó el mayor pico de mortalidad de la serie, con más de 107.000 víctimas en 2017.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--orange)">2ª Oleada (2018–2022):</strong> Una fase de desgaste prolongado
+        —con Yemen como epicentro— mantuvo el conflicto activo aunque a menor intensidad.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--yellow)">3ª Oleada (2023–2026):</strong> El ataque de Hamás en octubre de 2023
+        abrió una nueva fase centrada en Gaza, el Líbano y, en 2026, Irán.
+      </p>
+      <div class="toggle-group" style="margin-top:1rem;">
+        <button class="toggle-btn active" id="tl-fat" onclick="switchTimeline('fatalities')">Víctimas</button>
+        <button class="toggle-btn" id="tl-ev" onclick="switchTimeline('events')">Eventos</button>
+      </div>
+    </div>
+    <div class="chart-panel">
+      <div id="chart-timeline" class="plotly-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 3: ANATOMÍA DEL CONFLICTO                -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s3" class="section">
+  <div class="two-panel">
+    <div class="text-panel">
+      <p class="section-tag">— 03 · Tipología de violencia</p>
+      <h2 class="section-title">No toda la violencia es igual</h2>
+      <p class="section-body">
+        La "huella del conflicto" varía drásticamente entre países.
+        <strong style="color:var(--red)">Yemen y Siria</strong> son escenarios de guerra convencional:
+        explosiones, ataques aéreos y batallas dominan el perfil.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--blue)">Bahréin y Turquía</strong> muestran un patrón de represión política:
+        protestas masivas, pero baja letalidad. La violencia aquí es institucional, no bélica.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--purple)">Palestina</strong> combina riots, explosiones y violencia
+        contra civiles en un perfil singular que refleja la naturaleza del conflicto territorial.
+      </p>
+      <div class="toggle-group" style="margin-top:1rem;">
+        <button class="toggle-btn active" id="ev-ev" onclick="switchEvents('events')">Por eventos</button>
+        <button class="toggle-btn" id="ev-fat" onclick="switchEvents('fatalities')">Por víctimas</button>
+      </div>
+    </div>
+    <div class="chart-panel">
+      <div id="chart-events" class="plotly-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 4: COSTE HUMANO                          -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s4" class="section">
+  <div class="two-panel">
+    <div class="text-panel">
+      <p class="section-tag">— 04 · Coste humano ajustado</p>
+      <h2 class="section-title">¿Dónde mata más cada incidente?</h2>
+      <p class="section-body">
+        La <strong style="color:var(--yellow)">letalidad media</strong> —víctimas por evento— revela
+        qué países concentran violencia más mortal. <strong style="color:var(--red)">Iraq, Yemen y Arabia Saudí</strong>
+        lideran: cada incidente tiene un coste altísimo en vidas.
+      </p>
+      <p class="section-body">
+        En el extremo opuesto, <strong style="color:var(--blue)">Bahréin</strong> registra
+        miles de eventos pero prácticamente cero muertes: conflicto de alta frecuencia y baja letalidad.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--purple)">Palestina</strong> ocupa una posición excepcional:
+        alta frecuencia de incidentes <em>y</em> letalidad elevada y en ascenso,
+        reflejo del escalado bélico desde 2023.
+      </p>
+      <div class="stat-pills">
+        <span class="pill pill-red">Iraq: 1,58 muertes/evento</span>
+        <span class="pill pill-orange">Yemen: 1,47 muertes/evento</span>
+        <span class="pill pill-blue">Bahréin: 0,002 muertes/evento</span>
+      </div>
+    </div>
+    <div class="chart-panel">
+      <div id="chart-scatter" class="plotly-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 5: GDP vs CONFLICTO                      -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s5" class="section">
+  <div class="two-panel">
+    <div class="text-panel">
+      <p class="section-tag">— 05 · Contexto estructural</p>
+      <h2 class="section-title">¿El desarrollo económico protege?</h2>
+      <p class="section-body">
+        Los países más ricos del Golfo —<strong style="color:var(--green)">Qatar, Kuwait, EAU</strong>—
+        registran conflictividad casi nula. A primera vista, la riqueza parece ser un escudo.
+      </p>
+      <p class="section-body">
+        Sin embargo, la relación no es lineal. <strong style="color:var(--orange)">Irán</strong>,
+        con un PIB medio, concentra más violencia que países mucho más pobres como Jordania.
+        La fragilidad estatal, los recursos naturales y la geopolítica regional son variables mediadoras clave.
+      </p>
+      <p class="section-body">
+        <strong style="color:var(--red)">Yemen y Siria</strong> confirman el patrón extremo:
+        alta pobreza, alta conflictividad. Pero no toda la violencia sigue esta lógica.
+      </p>
+      <div class="stat-pills">
+        <span class="pill pill-green">Qatar: $65K PIB/cápita · conflicto mínimo</span>
+        <span class="pill pill-red">Yemen: $585 PIB/cápita · máximo conflicto</span>
+      </div>
+    </div>
+    <div class="chart-panel">
+      <div id="chart-gdp" class="plotly-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 6: TIPOLOGÍAS                            -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s6" class="section">
+  <div class="typo-header" style="width:100%;">
+    <p class="section-tag" style="color:var(--yellow);">— 06 · Clasificación</p>
+    <h2 class="section-title">Cuatro perfiles de conflicto en Oriente Medio</h2>
+    <p class="section-body" style="max-width:680px;">
+      El análisis conjunto de intensidad, tipo de violencia, exposición poblacional
+      y contexto económico permite identificar cuatro tipologías distintas.
+    </p>
+  </div>
+  <div class="typo-grid">
+
+    <div class="typo-card">
+      <div class="card-header" style="background:rgba(255,75,92,0.15); border-bottom:1px solid var(--border);">
+        <span class="card-icon">💥</span>
+        <span class="card-title" style="color:var(--red);">Guerras totales</span>
+      </div>
+      <div class="card-body">
+        <p class="card-countries">Yemen · Siria · Iraq</p>
+        <p class="card-desc">
+          Conflicto armado de alta intensidad y persistencia. Predominan explosiones, batallas
+          y ataques aéreos. Letalidad extrema: más de 1 muerte por evento.
+          Economías devastadas, desplazamiento masivo.
+        </p>
+        <div class="card-stats">
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--red);">418K</span>
+            <span class="card-stat-lab">víctimas totales</span>
+          </div>
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--orange);">1,3</span>
+            <span class="card-stat-lab">muertes/evento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="typo-card">
+      <div class="card-header" style="background:rgba(199,125,255,0.12); border-bottom:1px solid var(--border);">
+        <span class="card-icon">🎯</span>
+        <span class="card-title" style="color:var(--purple);">Conflicto asimétrico crónico</span>
+      </div>
+      <div class="card-body">
+        <p class="card-countries">Palestina · Israel · Líbano</p>
+        <p class="card-desc">
+          Conflicto territorial de larga duración con episodios de escalada brusca.
+          Combinación única de riots, explosiones y violencia contra civiles.
+          Oscilaciones extremas condicionadas por coyuntura política.
+        </p>
+        <div class="card-stats">
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--purple);">82K</span>
+            <span class="card-stat-lab">víctimas totales</span>
+          </div>
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--orange);">0,5</span>
+            <span class="card-stat-lab">muertes/evento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="typo-card">
+      <div class="card-header" style="background:rgba(72,202,228,0.12); border-bottom:1px solid var(--border);">
+        <span class="card-icon">✊</span>
+        <span class="card-title" style="color:var(--blue);">Represión política</span>
+      </div>
+      <div class="card-body">
+        <p class="card-countries">Bahréin · Turquía · Irán</p>
+        <p class="card-desc">
+          Alta frecuencia de protestas, disturbios y desarrollos estratégicos.
+          Baja letalidad promedio, aunque con episodios de represión violenta.
+          El conflicto es principalmente institucional y social.
+        </p>
+        <div class="card-stats">
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--blue);">43K</span>
+            <span class="card-stat-lab">víctimas totales</span>
+          </div>
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--orange);">0,2</span>
+            <span class="card-stat-lab">muertes/evento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="typo-card">
+      <div class="card-header" style="background:rgba(82,217,165,0.12); border-bottom:1px solid var(--border);">
+        <span class="card-icon">🛡️</span>
+        <span class="card-title" style="color:var(--green);">Baja conflictividad</span>
+      </div>
+      <div class="card-body">
+        <p class="card-countries">Kuwait · Qatar · EAU · Omán · Jordania · Arabia Saudí</p>
+        <p class="card-desc">
+          Actividad conflictiva marginal o residual. Alta renta per cápita
+          (excepto Jordania), estabilidad institucional y aislamiento geopolítico relativo.
+          Presencia puntual como actores externos en conflictos regionales.
+        </p>
+        <div class="card-stats">
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--green);">7K</span>
+            <span class="card-stat-lab">víctimas totales</span>
+          </div>
+          <div class="card-stat">
+            <span class="card-stat-val" style="color:var(--orange);">0,1</span>
+            <span class="card-stat-lab">muertes/evento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECCIÓN 7: CIERRE                                -->
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s7" class="section">
+  <p class="section-tag" style="color:var(--text-s); margin-bottom:0.5rem;">— Reflexión final</p>
+  <div class="closing-number" id="closing-cnt">550,966</div>
+  <p class="closing-label">víctimas mortales registradas · 2015–2026</p>
+  <p class="closing-body">
+    Los datos no mienten: en once años, el conflicto en Oriente Medio ha costado
+    más de medio millón de vidas y ha expuesto a decenas de millones de personas
+    a situaciones de violencia directa. Ningún país de la región ha permanecido ajeno.
+    <br><br>
+    Las cifras tienen nombres. La visualización es una herramienta para no mirar hacia otro lado.
+  </p>
+  <p class="closing-meta">
+    Fuente de datos: ACLED · Middle East Conflicts Dataset (2014–2026) ·
+    Datos externos: World Bank Open Data<br>
+    Elaborado con HTML/CSS/JS · Plotly.js · Leaflet.js ·
+    <a href="#" id="repo-link">Ver repositorio en GitHub</a>
+  </p>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- JAVASCRIPT                                       -->
+<!-- ═══════════════════════════════════════════════ -->
+<script>
+// ── Color constants ──────────────────────────────────────
+const C = {
+  bg:     '#0a0e1a',
+  bgMed:  '#111827',
+  bgCard: '#1c2440',
+  text:   '#e8ecf4',
+  textS:  '#8892b0',
+  grid:   'rgba(255,255,255,0.05)',
+  red:    '#ff4b5c',
+  orange: '#ff8c42',
+  blue:   '#48cae4',
+  green:  '#52d9a5',
+  yellow: '#ffd166',
+  purple: '#c77dff',
+};
+
+const EVENT_COLORS = {
+  'Battles':                     C.red,
+  'Explosions/Remote violence':  C.orange,
+  'Violence against civilians':  C.purple,
+  'Protests':                    C.blue,
+  'Riots':                       C.yellow,
+  'Strategic developments':      C.green,
+};
+
+const COUNTRY_COLORS = {
+  'Yemen':     C.red,
+  'Syria':     C.orange,
+  'Iraq':      C.yellow,
+  'Palestine': C.purple,
+  'Iran':      C.green,
+  'Turkey':    C.blue,
+  'Lebanon':   '#a0c4ff',
+  'Israel':    '#f1c40f',
+  'Others':    '#4a4a6a',
+};
+
+const TYPOLOGY_COLORS = {
+  'Guerra total':             C.red,
+  'Conflicto asimétrico':     C.purple,
+  'Represión política':       C.blue,
+  'Baja conflictividad':      C.green,
+};
+
+const TYPOLOGY_MAP = {
+  'Yemen':                 'Guerra total',
+  'Syria':                 'Guerra total',
+  'Iraq':                  'Guerra total',
+  'Palestine':             'Conflicto asimétrico',
+  'Israel':                'Conflicto asimétrico',
+  'Lebanon':               'Conflicto asimétrico',
+  'Bahrain':               'Represión política',
+  'Turkey':                'Represión política',
+  'Iran':                  'Represión política',
+  'Kuwait':                'Baja conflictividad',
+  'Qatar':                 'Baja conflictividad',
+  'United Arab Emirates':  'Baja conflictividad',
+  'Oman':                  'Baja conflictividad',
+  'Jordan':                'Baja conflictividad',
+  'Saudi Arabia':          'Baja conflictividad',
+};
+
+// ── Plotly layout defaults ───────────────────────────────
+const PLOT_LAYOUT_BASE = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor:  'transparent',
+  font: { family: 'Segoe UI, system-ui, sans-serif', color: C.text, size: 12 },
+  margin: { t: 40, r: 30, b: 60, l: 60 },
+  xaxis: {
+    gridcolor: C.grid, zerolinecolor: C.grid,
+    tickfont: { color: C.textS }, title: { font: { color: C.textS } }
+  },
+  yaxis: {
+    gridcolor: C.grid, zerolinecolor: C.grid,
+    tickfont: { color: C.textS }, title: { font: { color: C.textS } }
+  },
+  legend: { font: { color: C.textS }, bgcolor: 'transparent', orientation: 'h', y: -0.15 },
+  hoverlabel: {
+    bgcolor: C.bgCard, bordercolor: 'rgba(255,255,255,0.1)',
+    font: { color: C.text, size: 12 }
+  },
+};
+const PLOT_CONFIG = { responsive: true, displayModeBar: false, locale: 'es' };
+
+function mergeLayout(extra) {
+  return Object.assign({}, PLOT_LAYOUT_BASE, extra);
+}
+
+// ── Data cache ───────────────────────────────────────────
+let DATA = {};
+
+async function loadAllData() {
+  const files = [
+    'summary_stats', 'by_country_year', 'by_country_eventtype',
+    'monthly_timeline', 'country_metrics', 'geo_bubbles', 'key_events'
+  ];
+  const results = await Promise.all(
+    files.map(f => fetch(`data/${f}.json`).then(r => r.json()))
+  );
+  files.forEach((f, i) => { DATA[f] = results[i]; });
+}
+
+// ── Counter animation ─────────────────────────────────────
+function animateCounter(el, target, suffix = '', duration = 2000) {
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(ease * target);
+    el.textContent = val.toLocaleString('es-ES') + suffix;
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── Map ──────────────────────────────────────────────────
+let mapInstance = null;
+let mapCreated = false;
+let markersAdded = false;
+
+function initMap() {
+  if (mapCreated) { addMapMarkers(); return; }
+  mapCreated = true;
+
+  mapInstance = L.map('map', { zoomControl: true, attributionControl: false })
+    .setView([29, 42], 4);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© CartoDB', maxZoom: 14
+  }).addTo(mapInstance);
+
+  // Leaflet tooltip style
+  const style = document.createElement('style');
+  style.textContent = `
+    .leaflet-tooltip-dark {
+      background: #1c2440; border: 1px solid rgba(255,255,255,0.1);
+      color: #e8ecf4; font-size: 12px; border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .leaflet-tooltip-dark::before { display:none; }
+  `;
+  document.head.appendChild(style);
+
+  setTimeout(() => { mapInstance.invalidateSize(); addMapMarkers(); }, 150);
+}
+
+function addMapMarkers() {
+  if (markersAdded || !mapInstance || !DATA.geo_bubbles) return;
+  markersAdded = true;
+
+  const geo = DATA.geo_bubbles;
+  const maxFat = Math.max(...geo.map(d => d.fatalities));
+
+  geo.forEach(d => {
+    if (!d.lat || !d.lon || d.fatalities < 1) return;
+    const r = Math.max(4, Math.sqrt(d.fatalities / maxFat) * 40);
+    const color = COUNTRY_COLORS[d.COUNTRY] || '#888';
+    L.circleMarker([d.lat, d.lon], {
+      radius: r,
+      fillColor: color,
+      color: 'rgba(0,0,0,0.3)',
+      weight: 1,
+      fillOpacity: 0.65,
+    })
+    .bindTooltip(
+      `<strong>${d.COUNTRY} · ${d.ADMIN1}</strong><br>` +
+      `V&iacute;ctimas: <b>${d.fatalities.toLocaleString('es-ES')}</b><br>` +
+      `Eventos: <b>${d.events.toLocaleString('es-ES')}</b>`,
+      { className: 'leaflet-tooltip-dark', direction: 'top' }
+    )
+    .addTo(mapInstance);
+  });
+}
+
+// ── Timeline chart ────────────────────────────────────────
+let timelineMode = 'fatalities';
+let timelineRendered = false;
+
+function renderTimeline() {
+  if (!timelineRendered) timelineRendered = true;
+
+  const cyd = DATA.by_country_year;
+  const years = [...new Set(cyd.map(d => d.YEAR))].sort();
+  const topCountries = ['Yemen','Syria','Iraq','Palestine','Iran','Turkey','Lebanon','Israel'];
+
+  const traces = topCountries.map(country => {
+    const vals = years.map(y => {
+      const row = cyd.find(d => d.COUNTRY === country && d.YEAR === y);
+      return row ? row[timelineMode] : 0;
+    });
+    return {
+      x: years, y: vals, name: country,
+      type: 'scatter', mode: 'lines',
+      stackgroup: 'one',
+      line: { width: 0 },
+      fillcolor: COUNTRY_COLORS[country] + 'cc',
+      hovertemplate: `<b>${country}</b><br>%{x}: %{y:,.0f}<extra></extra>`,
+    };
+  });
+
+  // "Others" trace
+  const othersVals = years.map(y => {
+    const topSum = topCountries.reduce((s, c) => {
+      const row = cyd.find(d => d.COUNTRY === c && d.YEAR === y);
+      return s + (row ? row[timelineMode] : 0);
+    }, 0);
+    const totalRow = cyd.filter(d => d.YEAR === y).reduce((s, d) => s + d[timelineMode], 0);
+    return Math.max(0, totalRow - topSum);
+  });
+  traces.push({
+    x: years, y: othersVals, name: 'Otros',
+    type: 'scatter', mode: 'lines',
+    stackgroup: 'one',
+    line: { width: 0 },
+    fillcolor: COUNTRY_COLORS['Others'] + 'cc',
+    hovertemplate: `<b>Otros</b><br>%{x}: %{y:,.0f}<extra></extra>`,
+  });
+
+  // Key event annotations
+  const annotations = DATA.key_events.map(ev => {
+    const yr = parseInt(ev.date.substring(0, 4));
+    return {
+      x: yr, yref: 'paper', y: ev.y_offset,
+      text: ev.label,
+      showarrow: true, arrowhead: 2, arrowcolor: 'rgba(255,255,255,0.3)',
+      arrowsize: 0.7, ax: 0, ay: -30,
+      font: { size: 9.5, color: C.textS },
+      bgcolor: 'rgba(28,36,64,0.85)',
+      bordercolor: 'rgba(255,255,255,0.07)',
+      borderpad: 4, borderwidth: 1, borderradius: 4,
+    };
+  });
+
+  const yLabel = timelineMode === 'fatalities' ? 'Víctimas mortales' : 'Eventos registrados';
+
+  const layout = mergeLayout({
+    height: null,
+    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: 'Año', font: { color: C.textS } }, tickvals: years },
+    yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: { text: yLabel, font: { color: C.textS } } },
+    annotations,
+    legend: { ...PLOT_LAYOUT_BASE.legend, orientation: 'v', x: 1.02, y: 1, xanchor: 'left' },
+    margin: { t: 20, r: 150, b: 60, l: 70 },
+  });
+
+  Plotly.react('chart-timeline', traces, layout, PLOT_CONFIG);
+}
+
+function switchTimeline(mode) {
+  timelineMode = mode;
+  document.getElementById('tl-fat').classList.toggle('active', mode === 'fatalities');
+  document.getElementById('tl-ev').classList.toggle('active', mode === 'events');
+  renderTimeline();
+}
+
+// ── Event type chart ──────────────────────────────────────
+let eventsMode = 'events';
+let eventsRendered = false;
+
+const EVENT_ORDER = [
+  'Protests', 'Riots', 'Strategic developments',
+  'Battles', 'Explosions/Remote violence', 'Violence against civilians'
+];
+
+function renderEvents() {
+  if (!eventsRendered) eventsRendered = true;
+
+  const ced = DATA.by_country_eventtype;
+  const countries = [...new Set(ced.map(d => d.COUNTRY))]
+    .filter(c => !['Indian Ocean','Mediterranean Sea'].includes(c));
+
+  // Sort countries by proportion of violent events
+  const sorted = countries.sort((a, b) => {
+    const violentA = ced.filter(d => d.COUNTRY === a && ['Battles','Explosions/Remote violence','Violence against civilians'].includes(d.EVENT_TYPE))
+      .reduce((s, d) => s + d[eventsMode], 0);
+    const totalA = ced.filter(d => d.COUNTRY === a).reduce((s, d) => s + d[eventsMode], 0);
+    const violentB = ced.filter(d => d.COUNTRY === b && ['Battles','Explosions/Remote violence','Violence against civilians'].includes(d.EVENT_TYPE))
+      .reduce((s, d) => s + d[eventsMode], 0);
+    const totalB = ced.filter(d => d.COUNTRY === b).reduce((s, d) => s + d[eventsMode], 0);
+    return (violentA / totalA) - (violentB / totalB);
+  });
+
+  const traces = EVENT_ORDER.map(evType => {
+    const vals = sorted.map(country => {
+      const row = ced.find(d => d.COUNTRY === country && d.EVENT_TYPE === evType);
+      const total = ced.filter(d => d.COUNTRY === country).reduce((s, d) => s + d[eventsMode], 0);
+      const raw = row ? row[eventsMode] : 0;
+      return total > 0 ? (raw / total) * 100 : 0;
+    });
+    return {
+      y: sorted, x: vals, name: evType,
+      type: 'bar', orientation: 'h',
+      marker: { color: EVENT_COLORS[evType] + 'dd' },
+      hovertemplate: `<b>${evType}</b><br>%{y}: %{x:.1f}%<extra></extra>`,
+    };
+  });
+
+  const layout = mergeLayout({
+    barmode: 'stack',
+    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: '% del total', font: { color: C.textS } }, range: [0, 100], ticksuffix: '%' },
+    yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: null, automargin: true },
+    legend: { ...PLOT_LAYOUT_BASE.legend, orientation: 'h', y: -0.18, traceorder: 'normal' },
+    margin: { t: 20, r: 30, b: 100, l: 120 },
+  });
+
+  Plotly.react('chart-events', traces, layout, PLOT_CONFIG);
+}
+
+function switchEvents(mode) {
+  eventsMode = mode;
+  document.getElementById('ev-ev').classList.toggle('active', mode === 'events');
+  document.getElementById('ev-fat').classList.toggle('active', mode === 'fatalities');
+  renderEvents();
+}
+
+// ── Scatter lethality chart ───────────────────────────────
+let scatterRendered = false;
+
+function renderScatter() {
+  if (scatterRendered) return;
+  scatterRendered = true;
+
+  const metrics = DATA.country_metrics.filter(d =>
+    d.lethality !== null && d.events_per_100k !== null &&
+    !['Indian Ocean','Mediterranean Sea'].includes(d.country)
+  );
+
+  const maxExposure = Math.max(...metrics.map(d => d.total_exposure || 1));
+
+  const trace = {
+    x: metrics.map(d => d.events_per_100k),
+    y: metrics.map(d => d.lethality),
+    mode: 'markers+text',
+    type: 'scatter',
+    text: metrics.map(d => d.country),
+    textposition: 'top center',
+    textfont: { size: 10, color: C.textS },
+    marker: {
+      size: metrics.map(d => Math.max(12, Math.sqrt((d.total_exposure || 0) / maxExposure) * 80)),
+      color: metrics.map(d => TYPOLOGY_COLORS[TYPOLOGY_MAP[d.country]] || '#888'),
+      opacity: 0.8,
+      line: { color: 'rgba(255,255,255,0.15)', width: 1 },
+    },
+    hovertemplate: metrics.map(d =>
+      `<b>${d.country}</b><br>` +
+      `Letalidad: ${d.lethality.toFixed(3)} muertes/evento<br>` +
+      `Eventos/100K hab.: ${d.events_per_100k?.toFixed(1)}<br>` +
+      `Exposición total: ${(d.total_exposure||0).toLocaleString('es-ES', {maximumFractionDigits:0})}<extra></extra>`
+    ),
+    customdata: metrics,
+  };
+
+  // Median lines
+  const medX = metrics.map(d => d.events_per_100k).sort((a,b)=>a-b)[Math.floor(metrics.length/2)];
+  const medY = metrics.map(d => d.lethality).sort((a,b)=>a-b)[Math.floor(metrics.length/2)];
+
+  const layout = mergeLayout({
+    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: 'Eventos por 100.000 hab.', font: { color: C.textS } }, type: 'log' },
+    yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: { text: 'Letalidad media (muertes/evento)', font: { color: C.textS } } },
+    shapes: [
+      { type: 'line', x0: medX, x1: medX, y0: 0, y1: 2, xref: 'x', yref: 'y',
+        line: { color: 'rgba(255,255,255,0.1)', dash: 'dash' } },
+      { type: 'line', x0: 0.01, x1: 5000, y0: medY, y1: medY, xref: 'x', yref: 'y',
+        line: { color: 'rgba(255,255,255,0.1)', dash: 'dash' } },
+    ],
+    annotations: [
+      { x: 0.02, y: 0.95, xref: 'paper', yref: 'paper', text: 'Alta letalidad, baja frecuencia',
+        font: { size: 9, color: C.textS }, showarrow: false },
+      { x: 0.98, y: 0.95, xref: 'paper', yref: 'paper', text: 'Alta letalidad, alta frecuencia',
+        font: { size: 9, color: C.textS }, showarrow: false, xanchor: 'right' },
+      { x: 0.02, y: 0.05, xref: 'paper', yref: 'paper', text: 'Baja letalidad, baja frecuencia',
+        font: { size: 9, color: C.textS }, showarrow: false },
+      { x: 0.98, y: 0.05, xref: 'paper', yref: 'paper', text: 'Baja letalidad, alta frecuencia',
+        font: { size: 9, color: C.textS }, showarrow: false, xanchor: 'right' },
+    ],
+    showlegend: false,
+    margin: { t: 20, r: 30, b: 60, l: 80 },
+  });
+
+  Plotly.newPlot('chart-scatter', [trace], layout, PLOT_CONFIG);
+}
+
+// ── GDP bubble chart ──────────────────────────────────────
+let gdpRendered = false;
+
+function renderGDP() {
+  if (gdpRendered) return;
+  gdpRendered = true;
+
+  const metrics = DATA.country_metrics.filter(d =>
+    d.gdp_per_capita !== null && d.intensity_index !== null &&
+    !['Indian Ocean','Mediterranean Sea'].includes(d.country)
+  );
+
+  const maxPop = Math.max(...metrics.map(d => d.population || 1));
+
+  const byTypology = {};
+  metrics.forEach(d => {
+    const t = TYPOLOGY_MAP[d.country] || 'Otros';
+    if (!byTypology[t]) byTypology[t] = [];
+    byTypology[t].push(d);
+  });
+
+  const traces = Object.entries(byTypology).map(([typo, items]) => ({
+    x: items.map(d => d.gdp_per_capita),
+    y: items.map(d => d.intensity_index),
+    text: items.map(d => d.country),
+    mode: 'markers+text',
+    type: 'scatter',
+    name: typo,
+    textposition: 'top center',
+    textfont: { size: 10, color: C.textS },
+    marker: {
+      size: items.map(d => Math.max(10, Math.sqrt((d.population||1) / maxPop) * 70)),
+      color: TYPOLOGY_COLORS[typo] || '#888',
+      opacity: 0.75,
+      line: { color: 'rgba(255,255,255,0.15)', width: 1 },
+    },
+    hovertemplate: items.map(d =>
+      `<b>${d.country}</b><br>` +
+      `PIB/cápita: $${d.gdp_per_capita?.toLocaleString('es-ES')}<br>` +
+      `Índice de intensidad: ${d.intensity_index?.toFixed(3)}<br>` +
+      `Población: ${(d.population||0).toLocaleString('es-ES')}<extra></extra>`
+    ),
+  }));
+
+  const layout = mergeLayout({
+    xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: 'PIB per cápita (USD)', font: { color: C.textS } }, type: 'log', tickformat: '$,.0f' },
+    yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: { text: 'Índice de intensidad del conflicto', font: { color: C.textS } } },
+    legend: { ...PLOT_LAYOUT_BASE.legend, orientation: 'h', y: -0.18 },
+    margin: { t: 20, r: 30, b: 100, l: 80 },
+  });
+
+  Plotly.newPlot('chart-gdp', traces, layout, PLOT_CONFIG);
+}
+
+// ── Navigation ────────────────────────────────────────────
+const SECTIONS = ['s0','s1','s2','s3','s4','s5','s6','s7'];
+let currentSection = 0;
+const rendered = new Set();
+
+function scrollToSection(idx) {
+  const el = document.getElementById(SECTIONS[idx]);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateProgress() {
+  const scrollTop = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('progress-bar').style.width = (scrollTop / docH * 100) + '%';
+}
+
+function onSectionVisible(idx) {
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+  currentSection = idx;
+
+  if (rendered.has(idx)) return;
+  rendered.add(idx);
+
+  if (idx === 0) {
+    const s = DATA.summary_stats;
+    animateCounter(document.getElementById('cnt-fat'), s.total_fatalities);
+    animateCounter(document.getElementById('cnt-ev'), s.total_events);
+    animateCounter(document.getElementById('cnt-yr'), s.year_max - s.year_min);
+    animateCounter(document.getElementById('cnt-ct'), s.n_countries);
+  }
+  if (idx === 1) initMap();
+  if (idx === 2) renderTimeline();
+  if (idx === 3) renderEvents();
+  if (idx === 4) renderScatter();
+  if (idx === 5) renderGDP();
+}
+
+// IntersectionObserver for each section
+SECTIONS.forEach((id, i) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const obs = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) onSectionVisible(i);
+  }, { threshold: 0.4 });
+  obs.observe(el);
+});
+
+window.addEventListener('scroll', updateProgress, { passive: true });
+
+// Keyboard navigation
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+    e.preventDefault();
+    scrollToSection(Math.min(currentSection + 1, SECTIONS.length - 1));
+  }
+  if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+    e.preventDefault();
+    scrollToSection(Math.max(currentSection - 1, 0));
+  }
+});
+
+// ── Init ──────────────────────────────────────────────────
+(async function init() {
+  try {
+    await loadAllData();
+    document.getElementById('loading').style.display = 'none';
+    // If map was initialized before data loaded, add markers now
+    addMapMarkers();
+    // Pre-render hero counters
+    rendered.add(0);
+    const s = DATA.summary_stats;
+    animateCounter(document.getElementById('cnt-fat'), s.total_fatalities);
+    animateCounter(document.getElementById('cnt-ev'), s.total_events);
+    animateCounter(document.getElementById('cnt-yr'), s.year_max - s.year_min);
+    animateCounter(document.getElementById('cnt-ct'), s.n_countries);
+  } catch(err) {
+    document.querySelector('.loading-text').textContent = 'Error al cargar los datos. Asegúrate de que el servidor está activo.';
+    console.error(err);
+  }
+})();
+</script>
+</body>
+</html>
