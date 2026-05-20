@@ -2,7 +2,7 @@
 
 Visualización interactiva de una década de conflicto en Oriente Medio, realizada como práctica de la asignatura de **Visualización de Datos** (UOC).
 
-🔗 **[Ver la visualización en vivo](https://TU-USUARIO.github.io/mideast-conflict-viz/)**
+🔗 **[Ver la visualización en vivo](https://krlos-hub.github.io/mideast-conflict-viz/)**
 
 ---
 
@@ -60,7 +60,7 @@ mideast-conflict-viz/
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/TU-USUARIO/mideast-conflict-viz.git
+git clone https://github.com/Krlos-hub/mideast-conflict-viz.git
 cd mideast-conflict-viz
 
 # 2. (Opcional) Regenerar los datos desde el Excel original
@@ -86,14 +86,14 @@ git init
 git add .
 git commit -m "Initial commit: Middle East conflicts visualization"
 git branch -M main
-git remote add origin https://github.com/TU-USUARIO/mideast-conflict-viz.git
+git remote add origin https://github.com/Krlos-hub/mideast-conflict-viz.git
 git push -u origin main
 
 # 3. Activar GitHub Pages
 # GitHub → Settings → Pages → Source: Deploy from branch → main → / (root) → Save
 ```
 
-La visualización estará disponible en `https://TU-USUARIO.github.io/mideast-conflict-viz/` en 1-2 minutos.
+La visualización estará disponible en `https://krlos-hub.github.io/mideast-conflict-viz/` en 1-2 minutos.
 
 ## Licencia
 
