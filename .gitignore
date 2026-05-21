@@ -19,3 +19,6 @@ Thumbs.db
 
 # Claude Code local
 .claude/
+
+# Guion del vídeo (documento privado, no publicar)
+GUION_VIDEO.md
